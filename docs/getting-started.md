@@ -55,6 +55,9 @@ The structure will mirror your environment and application layout for easy navig
 
 For a reference project structure, see the [example under `examples/app_types`](https://github.com/Karandash8/make-argocd-fly/tree/main/examples/app_types).
 
+### `make-argocd-fly.yaml` (optional)
+A [project file](configuration.md#-project-file) in the root directory can persist settings such as directory names, `var_identifier`, and enabled experimental features, so they don't have to be passed as CLI flags on every run.
+
 ## 🚀 First Run
 Create a minimal config and source application:
 
