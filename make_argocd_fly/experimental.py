@@ -5,15 +5,16 @@ class ExperimentalFeature(StrEnum):
   INCREMENTAL_OUTPUT = 'incremental-output'
 
 
-def parse_experimental(value: str | None) -> tuple[set[ExperimentalFeature], list[str]]:
+def parse_experimental(value: str | list[str] | None) -> tuple[set[ExperimentalFeature], list[str]]:
   if not value:
     return set(), []
 
   features: set[ExperimentalFeature] = set()
   unknown = []
   known_values = {feature.value: feature for feature in ExperimentalFeature}
+  raw_features = value.split(',') if isinstance(value, str) else value
 
-  for raw_feature in value.split(','):
+  for raw_feature in raw_features:
     feature = raw_feature.strip()
     if not feature:
       continue

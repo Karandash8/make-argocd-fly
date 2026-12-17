@@ -2,6 +2,28 @@
 
 Configuration files (`.yml` or `.yaml`) should be placed in the `config/` directory and follow YAML syntax.
 
+## 📌 Project File
+
+An optional project file at `<root-dir>/make-argocd-fly.yaml` stores project settings that would otherwise have to be passed as CLI flags on every run. The short name `maf.yaml` and the `.yml` extension are accepted too. It lives next to `config/`, not inside it, and is not merged into the configuration.
+
+```yaml
+# make-argocd-fly.yaml
+config_dir: config      ## --config-dir
+source_dir: source      ## --source-dir
+output_dir: output      ## --output-dir
+cache_dir: .cache       ## --cache-dir
+tmp_dir: .tmp           ## --tmp-dir
+var_identifier: $       ## --var-identifier
+experimental:           ## --experimental (YAML list)
+  - incremental-output
+```
+
+- All keys are optional. Paths are relative to `--root-dir`.
+- Precedence: CLI flag > project file > built-in default.
+- Exactly one of `make-argocd-fly.yaml`, `make-argocd-fly.yml`, `maf.yaml`, or `maf.yml` in `--root-dir` is used; having more than one is an error. Parent directories are not searched.
+- Unknown keys and wrong value types are errors. `root_dir` cannot be set (the file is located through it); per-run flags such as `--render-envs`, `--loglevel`, or `--max-concurrent-apps` are CLI-only.
+- Without a project file, behavior is unchanged.
+
 ## 🗂️ Structure
 
 ```yaml

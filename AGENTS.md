@@ -37,6 +37,7 @@ git status --porcelain examples/app_types/output examples/monitoring_stack/outpu
 - Root `main.py` is only a wrapper; console scripts call `make_argocd_fly.main:cli_entry_point`.
 - Runtime state is stored in singleton CLI/config objects populated by `make_argocd_fly.main.main`.
 - Rendered projects default to `config/`, `source/`, `output/`, and `.tmp`; all `.yml` and `.yaml` files in `config/` are merged, and duplicate keys raise an error.
+- Optional `<root-dir>/make-argocd-fly.y(a)ml` or `maf.y(a)ml` (only one allowed; `make_argocd_fly/project_file.py`) sets dir names, `var_identifier`, and `experimental`; precedence is CLI flag > project file > default, so these argparse defaults are `None`.
 - Full renders clear `.tmp`, `.tmp.<output>`, and `<output>.old`, write into `.tmp.output`, then swap into `output`.
 - Focused renders with `--render-envs` or `--render-apps` use comma-separated glob patterns and copy unfiltered apps from existing output before swapping.
 - For `app_type: k8s`, source shape selects the pipeline: kustomization YAML in root/base/env means Kustomize, helmfile YAML at depth 1 means Helmfile, missing source directory means app-of-apps, otherwise simple YAML/Jinja. Kustomize is checked before Helmfile.
