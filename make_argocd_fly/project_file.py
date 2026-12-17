@@ -9,7 +9,7 @@ from make_argocd_fly.exception import ConfigFileError
 
 log = logging.getLogger(__name__)
 
-PROJECT_FILE_NAMES = ('make-argocd-fly.yaml', 'make-argocd-fly.yml')
+PROJECT_FILE_NAMES = ('make-argocd-fly.yaml', 'make-argocd-fly.yml', 'maf.yaml', 'maf.yml')
 STRING_SETTINGS = ('config_dir', 'source_dir', 'output_dir', 'cache_dir', 'tmp_dir', 'var_identifier')
 LIST_SETTINGS = ('experimental',)
 PROJECT_SETTINGS = STRING_SETTINGS + LIST_SETTINGS
@@ -28,7 +28,7 @@ def find_project_file(root_dir: str) -> str | None:
   found = [os.path.join(root_dir, name) for name in PROJECT_FILE_NAMES if os.path.isfile(os.path.join(root_dir, name))]
 
   if len(found) > 1:
-    raise ConfigFileError(f'Multiple project files found in `{root_dir}`: {", ".join(PROJECT_FILE_NAMES)}; keep only one')
+    raise ConfigFileError(f'Multiple project files found in `{root_dir}`: {", ".join(os.path.basename(p) for p in found)}; keep only one')
 
   return found[0] if found else None
 

@@ -10,16 +10,22 @@ def test_find_project_file__missing(tmp_path):
   assert find_project_file(str(tmp_path)) is None
 
 
-@pytest.mark.parametrize('name', ['make-argocd-fly.yaml', 'make-argocd-fly.yml'])
-def test_find_project_file__either_extension(tmp_path, name):
+@pytest.mark.parametrize('name', ['make-argocd-fly.yaml', 'make-argocd-fly.yml', 'maf.yaml', 'maf.yml'])
+def test_find_project_file__any_supported_name(tmp_path, name):
   (tmp_path / name).write_text('{}')
 
   assert find_project_file(str(tmp_path)) == str(tmp_path / name)
 
 
-def test_find_project_file__both_extensions_error(tmp_path):
-  (tmp_path / 'make-argocd-fly.yaml').write_text('{}')
-  (tmp_path / 'make-argocd-fly.yml').write_text('{}')
+@pytest.mark.parametrize('names', [
+  ('make-argocd-fly.yaml', 'make-argocd-fly.yml'),
+  ('maf.yaml', 'maf.yml'),
+  ('make-argocd-fly.yaml', 'maf.yaml'),
+  ('make-argocd-fly.yml', 'maf.yml'),
+])
+def test_find_project_file__multiple_files_error(tmp_path, names):
+  for name in names:
+    (tmp_path / name).write_text('{}')
 
   with pytest.raises(ConfigFileError, match='Multiple project files'):
     find_project_file(str(tmp_path))
@@ -33,6 +39,12 @@ def test_load_project_file__empty_returns_empty(tmp_path):
   (tmp_path / 'make-argocd-fly.yaml').write_text('')
 
   assert load_project_file(str(tmp_path)) == {}
+
+
+def test_load_project_file__short_name(tmp_path):
+  (tmp_path / 'maf.yml').write_text('config_dir: c\n')
+
+  assert load_project_file(str(tmp_path)) == {'config_dir': 'c'}
 
 
 def test_load_project_file__all_keys(tmp_path):

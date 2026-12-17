@@ -24,7 +24,7 @@ maf -h
 | `--cache-dir`      | Directory for cache files (default: `.cache`)            |
 | `--tmp-dir`        | Directory for temporary files (default: `.tmp`)          |
 
-Every flag above except `--root-dir`, plus `--var-identifier` and `--experimental`, can also be set in a [project file](configuration.md#-project-file) at `<root-dir>/make-argocd-fly.yaml`. Precedence: CLI flag > project file > built-in default.
+Every flag above except `--root-dir`, plus `--var-identifier` and `--experimental`, can also be set in a [project file](configuration.md#-project-file) at `<root-dir>/make-argocd-fly.yaml` (or `maf.yaml`). Precedence: CLI flag > project file > built-in default.
 
 ---
 
