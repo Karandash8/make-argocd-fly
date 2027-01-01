@@ -25,16 +25,48 @@ jobs:
         # https://github.com/actions/checkout/issues/335
       - name: Get tags
         run: git fetch --tags origin
-      - if: ${{ runner.arch == 'arm64' }}
+      - if: ${{ runner.os == 'Linux' && runner.arch == 'ARM64' }}
         name: Set up Python
         uses: deadsnakes/action@v3.1.0
         with:
           python-version: "3.11"
-      - if: ${{ runner.arch == 'amd64' }}
+      - if: ${{ runner.os == 'Linux' && runner.arch == 'X64' }}
         name: Set up Python
-        uses: actions/setup-python@v4
+        uses: actions/setup-python@v6
         with:
           python-version: '3.11'
+      - if: ${{ runner.os == 'macOS' }}
+        name: Set up Python (Homebrew)
+        run: |
+          # The runner may run under Rosetta 2 (x86_64) on Apple Silicon, where
+          # brew refuses to install into the ARM prefix; run brew natively.
+          if [ -x /opt/homebrew/bin/brew ]; then
+            eval "$(arch -arm64 /opt/homebrew/bin/brew shellenv)"
+            BREW="arch -arm64 brew"
+          elif [ -x /usr/local/bin/brew ]; then
+            eval "$(/usr/local/bin/brew shellenv)"
+            BREW="brew"
+          fi
+          HOMEBREW_NO_AUTO_UPDATE=1 $BREW install python@3.11
+          echo "PYTHON_BIN=$($BREW --prefix)/bin/python3.11" >> "$GITHUB_ENV"
+      - name: Set up venv
+        run: |
+          PY="${PYTHON_BIN:-python3}"
+          if [ "${{ runner.os }}" = "macOS" ]; then
+            # Homebrew Pythons are arm64; venv's xcrun call fails under
+            # Rosetta (x86_64), so create the venv natively.
+            arch -arm64 "$PY" -m venv --clear .venv
+          else
+            "$PY" -m venv --clear .venv
+          fi
+          echo "${{ github.workspace }}/.venv/bin" >> "$GITHUB_PATH"
+          # Use the venv's Python here: bare `python3` may resolve to Apple's
+          # /usr/bin/python3 stub, which loads libxcrun and fails under Rosetta.
+          if [ "${{ runner.os }}" = "macOS" ]; then
+            arch -arm64 .venv/bin/python3 --version
+          else
+            .venv/bin/python3 --version
+          fi
       - name: Install dependencies
         run: |
           python3 -m pip install --upgrade pip
@@ -68,16 +100,48 @@ jobs:
         with:
           name: python-package-distributions
           path: dist/
-      - if: ${{ runner.arch == 'arm64' }}
+      - if: ${{ runner.os == 'Linux' && runner.arch == 'ARM64' }}
         name: Set up Python
         uses: deadsnakes/action@v3.1.0
         with:
           python-version: "3.11"
-      - if: ${{ runner.arch == 'amd64' }}
+      - if: ${{ runner.os == 'Linux' && runner.arch == 'X64' }}
         name: Set up Python
-        uses: actions/setup-python@v4
+        uses: actions/setup-python@v6
         with:
           python-version: '3.11'
+      - if: ${{ runner.os == 'macOS' }}
+        name: Set up Python (Homebrew)
+        run: |
+          # The runner may run under Rosetta 2 (x86_64) on Apple Silicon, where
+          # brew refuses to install into the ARM prefix; run brew natively.
+          if [ -x /opt/homebrew/bin/brew ]; then
+            eval "$(arch -arm64 /opt/homebrew/bin/brew shellenv)"
+            BREW="arch -arm64 brew"
+          elif [ -x /usr/local/bin/brew ]; then
+            eval "$(/usr/local/bin/brew shellenv)"
+            BREW="brew"
+          fi
+          HOMEBREW_NO_AUTO_UPDATE=1 $BREW install python@3.11
+          echo "PYTHON_BIN=$($BREW --prefix)/bin/python3.11" >> "$GITHUB_ENV"
+      - name: Set up venv
+        run: |
+          PY="${PYTHON_BIN:-python3}"
+          if [ "${{ runner.os }}" = "macOS" ]; then
+            # Homebrew Pythons are arm64; venv's xcrun call fails under
+            # Rosetta (x86_64), so create the venv natively.
+            arch -arm64 "$PY" -m venv --clear .venv
+          else
+            "$PY" -m venv --clear .venv
+          fi
+          echo "${{ github.workspace }}/.venv/bin" >> "$GITHUB_PATH"
+          # Use the venv's Python here: bare `python3` may resolve to Apple's
+          # /usr/bin/python3 stub, which loads libxcrun and fails under Rosetta.
+          if [ "${{ runner.os }}" = "macOS" ]; then
+            arch -arm64 .venv/bin/python3 --version
+          else
+            .venv/bin/python3 --version
+          fi
       - name: Clone Repository
         run: git clone --depth 1 --branch v1.12.4 https://github.com/pypa/gh-action-pypi-publish.git
       - name: Install pip packages
@@ -87,24 +151,36 @@ jobs:
           PIP_CONSTRAINT=requirements/runtime.txt python3 -m pip install -r requirements/runtime.in
       - name: Prepare scripts
         run: |
-          sudo mkdir /app
-          sudo chown -R runner:runner /app
-          cp gh-action-pypi-publish/twine-upload.sh gh-action-pypi-publish/*.py /app
-          cp -r dist /app/dist
-          chmod +x /app/twine-upload.sh
+          # twine-upload.sh hardcodes /app, /root and /etc/profile (Linux/Docker
+          # assumptions), so stage it under runner.temp and patch those paths.
+          # runner.temp is writable on both Linux and macOS runners, no sudo needed.
+          mkdir -p "${{ runner.temp }}/pypi-publish"
+          cp gh-action-pypi-publish/twine-upload.sh gh-action-pypi-publish/*.py "${{ runner.temp }}/pypi-publish/"
+          cp -r dist "${{ runner.temp }}/pypi-publish/dist"
+          chmod +x "${{ runner.temp }}/pypi-publish/twine-upload.sh"
+          python3 - "${{ runner.temp }}/pypi-publish/twine-upload.sh" <<'PYEOF'
+          import pathlib, sys
+          p = pathlib.Path(sys.argv[1])
+          text = p.read_text()
+          stage = str(p.parent)
+          text = text.replace("/app/", stage + "/")
+          text = text.replace('export HOME="/root"', 'export HOME="' + stage + '"')
+          text = text.replace(". /etc/profile", "[ -f /etc/profile ] && . /etc/profile || true")
+          p.write_text(text)
+          PYEOF
       - name: Publish package to TestPyPI
         run: |
-          PYTHONPATH=/usr/lib/python3/site-packages \
+          PYTHONPATH="$(python3 -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])')" \
           INPUT_USER=__token__ \
           INPUT_PASSWORD="" \
           INPUT_VERBOSE=false \
           INPUT_REPOSITORY_URL=https://test.pypi.org/legacy/ \
-          INPUT_PACKAGES_DIR=/app/dist \
+          INPUT_PACKAGES_DIR="${{ runner.temp }}/pypi-publish/dist" \
           INPUT_VERIFY_METADATA=true \
           INPUT_SKIP_EXISTING=false \
           INPUT_PRINT_HASH=false \
           INPUT_ATTESTATIONS=false \
-          /app/twine-upload.sh
+          "${{ runner.temp }}/pypi-publish/twine-upload.sh"
 
   publish-to-pypi:
     name: Publish make-argocd-fly to PyPI
@@ -125,16 +201,48 @@ jobs:
         with:
           name: python-package-distributions
           path: dist/
-      - if: ${{ runner.arch == 'arm64' }}
+      - if: ${{ runner.os == 'Linux' && runner.arch == 'ARM64' }}
         name: Set up Python
         uses: deadsnakes/action@v3.1.0
         with:
           python-version: "3.11"
-      - if: ${{ runner.arch == 'amd64' }}
+      - if: ${{ runner.os == 'Linux' && runner.arch == 'X64' }}
         name: Set up Python
-        uses: actions/setup-python@v4
+        uses: actions/setup-python@v6
         with:
           python-version: '3.11'
+      - if: ${{ runner.os == 'macOS' }}
+        name: Set up Python (Homebrew)
+        run: |
+          # The runner may run under Rosetta 2 (x86_64) on Apple Silicon, where
+          # brew refuses to install into the ARM prefix; run brew natively.
+          if [ -x /opt/homebrew/bin/brew ]; then
+            eval "$(arch -arm64 /opt/homebrew/bin/brew shellenv)"
+            BREW="arch -arm64 brew"
+          elif [ -x /usr/local/bin/brew ]; then
+            eval "$(/usr/local/bin/brew shellenv)"
+            BREW="brew"
+          fi
+          HOMEBREW_NO_AUTO_UPDATE=1 $BREW install python@3.11
+          echo "PYTHON_BIN=$($BREW --prefix)/bin/python3.11" >> "$GITHUB_ENV"
+      - name: Set up venv
+        run: |
+          PY="${PYTHON_BIN:-python3}"
+          if [ "${{ runner.os }}" = "macOS" ]; then
+            # Homebrew Pythons are arm64; venv's xcrun call fails under
+            # Rosetta (x86_64), so create the venv natively.
+            arch -arm64 "$PY" -m venv --clear .venv
+          else
+            "$PY" -m venv --clear .venv
+          fi
+          echo "${{ github.workspace }}/.venv/bin" >> "$GITHUB_PATH"
+          # Use the venv's Python here: bare `python3` may resolve to Apple's
+          # /usr/bin/python3 stub, which loads libxcrun and fails under Rosetta.
+          if [ "${{ runner.os }}" = "macOS" ]; then
+            arch -arm64 .venv/bin/python3 --version
+          else
+            .venv/bin/python3 --version
+          fi
       - name: Clone Repository
         run: git clone --depth 1 --branch v1.12.4 https://github.com/pypa/gh-action-pypi-publish.git
       - name: Install pip packages
@@ -144,21 +252,33 @@ jobs:
           PIP_CONSTRAINT=requirements/runtime.txt python3 -m pip install -r requirements/runtime.in
       - name: Prepare scripts
         run: |
-          sudo mkdir /app
-          sudo chown -R runner:runner /app
-          cp gh-action-pypi-publish/twine-upload.sh gh-action-pypi-publish/*.py /app
-          cp -r dist /app/dist
-          chmod +x /app/twine-upload.sh
+          # twine-upload.sh hardcodes /app, /root and /etc/profile (Linux/Docker
+          # assumptions), so stage it under runner.temp and patch those paths.
+          # runner.temp is writable on both Linux and macOS runners, no sudo needed.
+          mkdir -p "${{ runner.temp }}/pypi-publish"
+          cp gh-action-pypi-publish/twine-upload.sh gh-action-pypi-publish/*.py "${{ runner.temp }}/pypi-publish/"
+          cp -r dist "${{ runner.temp }}/pypi-publish/dist"
+          chmod +x "${{ runner.temp }}/pypi-publish/twine-upload.sh"
+          python3 - "${{ runner.temp }}/pypi-publish/twine-upload.sh" <<'PYEOF'
+          import pathlib, sys
+          p = pathlib.Path(sys.argv[1])
+          text = p.read_text()
+          stage = str(p.parent)
+          text = text.replace("/app/", stage + "/")
+          text = text.replace('export HOME="/root"', 'export HOME="' + stage + '"')
+          text = text.replace(". /etc/profile", "[ -f /etc/profile ] && . /etc/profile || true")
+          p.write_text(text)
+          PYEOF
       - name: Publish package to PyPI
         run: |
-          PYTHONPATH=/usr/lib/python3/site-packages \
+          PYTHONPATH="$(python3 -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])')" \
           INPUT_USER=__token__ \
           INPUT_PASSWORD="" \
           INPUT_VERBOSE=false \
           INPUT_REPOSITORY_URL=https://upload.pypi.org/legacy/ \
-          INPUT_PACKAGES_DIR=/app/dist \
+          INPUT_PACKAGES_DIR="${{ runner.temp }}/pypi-publish/dist" \
           INPUT_VERIFY_METADATA=true \
           INPUT_SKIP_EXISTING=false \
           INPUT_PRINT_HASH=false \
           INPUT_ATTESTATIONS=false \
-          /app/twine-upload.sh
+          "${{ runner.temp }}/pypi-publish/twine-upload.sh"
