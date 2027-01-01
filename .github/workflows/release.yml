@@ -38,10 +38,17 @@ jobs:
       - if: ${{ runner.os == 'macOS' }}
         name: Set up Python (Homebrew)
         run: |
-          if [ -x /opt/homebrew/bin/brew ]; then eval "$(/opt/homebrew/bin/brew shellenv)";
-          elif [ -x /usr/local/bin/brew ]; then eval "$(/usr/local/bin/brew shellenv)"; fi
-          HOMEBREW_NO_AUTO_UPDATE=1 brew install python@3.11
-          echo "PYTHON_BIN=$(brew --prefix)/bin/python3.11" >> "$GITHUB_ENV"
+          # The runner may run under Rosetta 2 (x86_64) on Apple Silicon, where
+          # brew refuses to install into the ARM prefix; run brew natively.
+          if [ -x /opt/homebrew/bin/brew ]; then
+            eval "$(arch -arm64 /opt/homebrew/bin/brew shellenv)"
+            BREW="arch -arm64 brew"
+          elif [ -x /usr/local/bin/brew ]; then
+            eval "$(/usr/local/bin/brew shellenv)"
+            BREW="brew"
+          fi
+          HOMEBREW_NO_AUTO_UPDATE=1 $BREW install python@3.11
+          echo "PYTHON_BIN=$($BREW --prefix)/bin/python3.11" >> "$GITHUB_ENV"
       - name: Set up venv
         run: |
           PY="${PYTHON_BIN:-python3}"
@@ -95,10 +102,17 @@ jobs:
       - if: ${{ runner.os == 'macOS' }}
         name: Set up Python (Homebrew)
         run: |
-          if [ -x /opt/homebrew/bin/brew ]; then eval "$(/opt/homebrew/bin/brew shellenv)";
-          elif [ -x /usr/local/bin/brew ]; then eval "$(/usr/local/bin/brew shellenv)"; fi
-          HOMEBREW_NO_AUTO_UPDATE=1 brew install python@3.11
-          echo "PYTHON_BIN=$(brew --prefix)/bin/python3.11" >> "$GITHUB_ENV"
+          # The runner may run under Rosetta 2 (x86_64) on Apple Silicon, where
+          # brew refuses to install into the ARM prefix; run brew natively.
+          if [ -x /opt/homebrew/bin/brew ]; then
+            eval "$(arch -arm64 /opt/homebrew/bin/brew shellenv)"
+            BREW="arch -arm64 brew"
+          elif [ -x /usr/local/bin/brew ]; then
+            eval "$(/usr/local/bin/brew shellenv)"
+            BREW="brew"
+          fi
+          HOMEBREW_NO_AUTO_UPDATE=1 $BREW install python@3.11
+          echo "PYTHON_BIN=$($BREW --prefix)/bin/python3.11" >> "$GITHUB_ENV"
       - name: Set up venv
         run: |
           PY="${PYTHON_BIN:-python3}"
@@ -178,10 +192,17 @@ jobs:
       - if: ${{ runner.os == 'macOS' }}
         name: Set up Python (Homebrew)
         run: |
-          if [ -x /opt/homebrew/bin/brew ]; then eval "$(/opt/homebrew/bin/brew shellenv)";
-          elif [ -x /usr/local/bin/brew ]; then eval "$(/usr/local/bin/brew shellenv)"; fi
-          HOMEBREW_NO_AUTO_UPDATE=1 brew install python@3.11
-          echo "PYTHON_BIN=$(brew --prefix)/bin/python3.11" >> "$GITHUB_ENV"
+          # The runner may run under Rosetta 2 (x86_64) on Apple Silicon, where
+          # brew refuses to install into the ARM prefix; run brew natively.
+          if [ -x /opt/homebrew/bin/brew ]; then
+            eval "$(arch -arm64 /opt/homebrew/bin/brew shellenv)"
+            BREW="arch -arm64 brew"
+          elif [ -x /usr/local/bin/brew ]; then
+            eval "$(/usr/local/bin/brew shellenv)"
+            BREW="brew"
+          fi
+          HOMEBREW_NO_AUTO_UPDATE=1 $BREW install python@3.11
+          echo "PYTHON_BIN=$($BREW --prefix)/bin/python3.11" >> "$GITHUB_ENV"
       - name: Set up venv
         run: |
           PY="${PYTHON_BIN:-python3}"
