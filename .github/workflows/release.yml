@@ -33,6 +33,8 @@ jobs:
       - if: ${{ runner.os == 'macOS' || (runner.os == 'Linux' && runner.arch == 'X64') }}
         name: Set up Python
         uses: actions/setup-python@v6
+        env:
+          AGENT_TOOLSDIRECTORY: ${{ github.workspace }}/../hostedtoolcache
         with:
           python-version: '3.11'
       - name: Set up venv
@@ -82,6 +84,8 @@ jobs:
       - if: ${{ runner.os == 'macOS' || (runner.os == 'Linux' && runner.arch == 'X64') }}
         name: Set up Python
         uses: actions/setup-python@v6
+        env:
+          AGENT_TOOLSDIRECTORY: ${{ github.workspace }}/../hostedtoolcache
         with:
           python-version: '3.11'
       - name: Set up venv
@@ -157,6 +161,8 @@ jobs:
       - if: ${{ runner.os == 'macOS' || (runner.os == 'Linux' && runner.arch == 'X64') }}
         name: Set up Python
         uses: actions/setup-python@v6
+        env:
+          AGENT_TOOLSDIRECTORY: ${{ github.workspace }}/../hostedtoolcache
         with:
           python-version: '3.11'
       - name: Set up venv
