@@ -63,8 +63,13 @@ jobs:
             "$PY" -m venv --clear .venv
           fi
           echo "${{ github.workspace }}/.venv/bin" >> "$GITHUB_PATH"
-          python3 --version
-          which python3
+          # Use the venv's Python here: bare `python3` may resolve to Apple's
+          # /usr/bin/python3 stub, which loads libxcrun and fails under Rosetta.
+          if [ "${{ runner.os }}" = "macOS" ]; then
+            arch -arm64 .venv/bin/python3 --version
+          else
+            .venv/bin/python3 --version
+          fi
       - name: Install dependencies
         run: |
           python3 -m pip install --upgrade pip
@@ -123,8 +128,13 @@ jobs:
             "$PY" -m venv --clear .venv
           fi
           echo "${{ github.workspace }}/.venv/bin" >> "$GITHUB_PATH"
-          python3 --version
-          which python3
+          # Use the venv's Python here: bare `python3` may resolve to Apple's
+          # /usr/bin/python3 stub, which loads libxcrun and fails under Rosetta.
+          if [ "${{ runner.os }}" = "macOS" ]; then
+            arch -arm64 .venv/bin/python3 --version
+          else
+            .venv/bin/python3 --version
+          fi
 
       - name: "Install dependencies"
         run: |
