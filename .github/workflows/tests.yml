@@ -100,7 +100,7 @@ jobs:
             BREW="brew"
           fi
           HOMEBREW_NO_AUTO_UPDATE=1 $BREW install "python@${{ matrix.python-version }}"
-          echo "PYTHON_BIN=$($BREW --prefix)/bin/python3.${{ matrix.python-version }}" >> "$GITHUB_ENV"
+          echo "PYTHON_BIN=$($BREW --prefix)/bin/python${{ matrix.python-version }}" >> "$GITHUB_ENV"
       - name: Set up venv
         run: |
           PY="${PYTHON_BIN:-python3}"
